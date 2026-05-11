@@ -80,10 +80,11 @@ public class Game implements IGame {
 
    private String currentCategory() {
       int pos = getCurrentPlayerObject().getPosition();
-      if ((pos - 1) % 4 == 0) return "Pop";
-      if ((pos - 1) % 4 == 1) return "Science";
-      if ((pos - 1) % 4 == 2) return "Sports";
-    return "Rock";
+      if ((pos - 1) % 5 == 0) return "Pop";
+      if ((pos - 1) % 5 == 1) return "Science";
+      if ((pos - 1) % 5 == 2) return "Sports";
+      if ((pos - 1) % 5 == 3) return "Rock";
+    return "Geography";
    }
 
    public boolean handleCorrectAnswer() {
@@ -165,6 +166,7 @@ class QuestionDeck {
         questionsByCategory.put("Sports", new LinkedList<>());
         questionsByCategory.put("Rock", new LinkedList<>());
         questionsByCategory.put("Geography", new LinkedList<>());
+        
 
         for (int questionNumber = 0; questionNumber < 50; questionNumber++) {
             questionsByCategory.get("Pop").add("Pop Question " + questionNumber);
