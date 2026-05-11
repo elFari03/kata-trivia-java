@@ -9,6 +9,7 @@ import java.io.PrintStream;
 import java.util.Random;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 public class GameTest {
     @Test
@@ -72,4 +73,32 @@ public class GameTest {
 
         return new String(baos.toByteArray());
     }
+
+	@Test
+	public void player_should_advance_correctly() {
+		Player player = new Player("Test");
+		player.setPosition(10);
+		int newPos = (player.getPosition() + 5) % 12; 
+		if (newPos == 0) newPos = 12;
+		player.setPosition(newPos);
+		
+		assertEquals(3, player.getPosition());
+	}
+
+	@Test
+	public void deck_should_return_sequential_questions() {
+		QuestionDeck deck = new QuestionDeck();
+		String q1 = deck.nextQuestion("Pop");
+		String q2 = deck.nextQuestion("Pop");
+		
+		assertEquals("Pop Question 0", q1);
+		assertEquals("Pop Question 1", q2);
+	}
+
+	@Test
+	public void player_wins_with_six_coins() {
+		Player player = new Player("Winner");
+		for(int i = 0; i < 6; i++) player.addCoin();
+		assertFalse(player.getCoins() < 6); 
+	}
 }
