@@ -89,26 +89,18 @@ public class Game implements IGame {
    public boolean handleCorrectAnswer() {
       Player current = getCurrentPlayerObject();
       
-      if (current.isInPenaltyBox()) {
-         if (isGettingOutForced) {
-               System.out.println("Answer was correct!!!!");
-               current.addCoin();
-               System.out.println(current.getName() + " now has " + current.getCoins() + " Gold Coins.");
-               boolean winner = didPlayerWin();
-               nextTurn();
-               return winner;
-         } else {
-               nextTurn();
-               return true;
-         }
-      } else {
-         System.out.println("Answer was correct!!!!");
-         current.addCoin();
-         System.out.println(current.getName() + " now has " + current.getCoins() + " Gold Coins.");
-         boolean winner = didPlayerWin();
+      if (current.isInPenaltyBox() && !isGettingOutForced) {
          nextTurn();
-         return winner;
+         return true;
       }
+
+      System.out.println("Answer was correct!!!!");
+      current.addCoin();
+      System.out.println(current.getName() + " now has " + current.getCoins() + " Gold Coins.");
+      
+      boolean winner = isGameStillGoing();
+      nextTurn();
+      return winner;
    }
 
    public boolean wrongAnswer() {
@@ -122,7 +114,7 @@ public class Game implements IGame {
    }
 
 
-   private boolean didPlayerWin() {
+   private boolean isGameStillGoing() {
       return !(getCurrentPlayerObject().getCoins() == WINNING_COINS);
    }
    
@@ -134,16 +126,6 @@ public class Game implements IGame {
     }
    }
 
-   private void movePlayer(Player player, int roll) {
-      player.setPosition(player.getPosition() + roll);
-      if (player.getPosition() > BOARD_SIZE) {
-         player.setPosition(player.getPosition() - BOARD_SIZE);
-      }
-
-      System.out.println(player.getName() + "'s new location is " + player.getPosition());
-      System.out.println("The category is " + currentCategory());
-      askQuestion();
-   }
 
    private Player getCurrentPlayerObject() {
       return players.get(currentPlayer);
@@ -183,11 +165,11 @@ class QuestionDeck {
         questionsByCategory.put("Sports", new LinkedList<>());
         questionsByCategory.put("Rock", new LinkedList<>());
 
-        for (int i = 0; i < 50; i++) {
-            questionsByCategory.get("Pop").add("Pop Question " + i);
-            questionsByCategory.get("Science").add("Science Question " + i);
-            questionsByCategory.get("Sports").add("Sports Question " + i);
-            questionsByCategory.get("Rock").add("Rock Question " + i);
+        for (int questionNumber = 0; questionNumber < 50; questionNumber++) {
+            questionsByCategory.get("Pop").add("Pop Question " + questionNumber);
+            questionsByCategory.get("Science").add("Science Question " + questionNumber);
+            questionsByCategory.get("Sports").add("Sports Question " + questionNumber);
+            questionsByCategory.get("Rock").add("Rock Question " + questionNumber);
         }
     }
 
