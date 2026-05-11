@@ -2,35 +2,24 @@ package trivia;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.LinkedHashMap;
 
 // REFACTOR ME
 public class Game implements IGame {
-   ArrayList players = new ArrayList();
-   int[] playerPositions = new int[6];
-   int[] playerCoins = new int[6];
-   boolean[] playersInPenaltyBox = new boolean[6];
+   ArrayList<Player> players = new ArrayList<>();
    private static final int BOARD_SIZE = 12;
    private static final int WINNING_COINS = 6;
 
-   LinkedList popQuestions = new LinkedList();
-   LinkedList scienceQuestions = new LinkedList();
-   LinkedList sportsQuestions = new LinkedList();
-   LinkedList rockQuestions = new LinkedList();
+   QuestionDeck deck = new QuestionDeck();
 
    int currentPlayer = 0;
-   boolean isGettingOutOfPenaltyBox;
+   boolean isGettingOutForced;
 
    public Game() {
-      for (int i = 0; i < 50; i++) {
-         popQuestions.addLast("Pop Question " + i);
-         scienceQuestions.addLast(("Science Question " + i));
-         sportsQuestions.addLast(("Sports Question " + i));
-         rockQuestions.addLast(createRockQuestion(i));
-      }
-   }
 
-   public String createRockQuestion(int index) {
-      return "Rock Question " + index;
    }
 
    public boolean hasEnoughPlayers() {
@@ -38,52 +27,59 @@ public class Game implements IGame {
    }
 
    public boolean add(String playerName) {
-      playerPositions[howManyPlayers()] = 1;
-      playerCoins[howManyPlayers()] = 0;
-      playersInPenaltyBox[howManyPlayers()] = false;
-      players.add(playerName);
+    players.add(new Player(playerName));
 
-      System.out.println(playerName + " was added");
-      System.out.println("They are player number " + players.size());
-      return true;
+    System.out.println(playerName + " was added");
+    System.out.println("They are player number " + players.size());
+    return true;
    }
+
 
    public int howManyPlayers() {
       return players.size();
    }
 
    public void roll(int roll) {
-    System.out.println(players.get(currentPlayer) + " is the current player");
-    System.out.println("They have rolled a " + roll);
+      Player player = getCurrentPlayerObject();
 
-    if (playersInPenaltyBox[currentPlayer]) {
-         if (roll % 2 != 0) {
-               isGettingOutOfPenaltyBox = true;
-               System.out.println(players.get(currentPlayer) + " is getting out of the penalty box");
-               movePlayer(roll);
-         } else {
-               System.out.println(players.get(currentPlayer) + " is not getting out of the penalty box");
-               isGettingOutOfPenaltyBox = false;
-         }
+      System.out.println(player.getName() + " is the current player");
+      System.out.println("They have rolled a " + roll);
+
+      if (player.isInPenaltyBox()) {
+         handlePenaltyBoxTurn(player, roll);
       } else {
-         movePlayer(roll);
+         handleNormalTurn(player, roll);
+      }
+   }
+
+   private void handleNormalTurn(Player player, int roll) {
+      player.setPosition((player.getPosition() + roll) % BOARD_SIZE);
+      
+      if (player.getPosition() == 0) player.setPosition(BOARD_SIZE);
+
+      System.out.println(player.getName() + "'s new location is " + player.getPosition());
+      System.out.println("The category is " + currentCategory());
+      askQuestion();
+   }
+
+   private void handlePenaltyBoxTurn(Player player, int roll) {
+      if (roll % 2 != 0) {
+         isGettingOutForced = true;
+         System.out.println(player.getName() + " is getting out of the penalty box");
+         handleNormalTurn(player, roll);
+      } else {
+         System.out.println(player.getName() + " is not getting out of the penalty box");
+         isGettingOutForced = false;
       }
    }
 
    private void askQuestion() {
-      if (currentCategory() == "Pop")
-         System.out.println(popQuestions.removeFirst());
-      if (currentCategory() == "Science")
-         System.out.println(scienceQuestions.removeFirst());
-      if (currentCategory() == "Sports")
-         System.out.println(sportsQuestions.removeFirst());
-      if (currentCategory() == "Rock")
-         System.out.println(rockQuestions.removeFirst());
+      System.out.println(deck.nextQuestion(currentCategory()));
    }
 
 
    private String currentCategory() {
-      int pos = playerPositions[currentPlayer];
+      int pos = getCurrentPlayerObject().getPosition();
       if ((pos - 1) % 4 == 0) return "Pop";
       if ((pos - 1) % 4 == 1) return "Science";
       if ((pos - 1) % 4 == 2) return "Sports";
@@ -91,64 +87,111 @@ public class Game implements IGame {
    }
 
    public boolean handleCorrectAnswer() {
-      if (playersInPenaltyBox[currentPlayer]) {
-        if (isGettingOutOfPenaltyBox) {
-            return reportCorrectAnswer(); 
-        } else {
-            advanceToNextPlayer();
-            return true; 
-        }
-    } else {
-        return reportCorrectAnswer();
-    }
+      Player current = getCurrentPlayerObject();
+      
+      if (current.isInPenaltyBox()) {
+         if (isGettingOutForced) {
+               System.out.println("Answer was correct!!!!");
+               current.addCoin();
+               System.out.println(current.getName() + " now has " + current.getCoins() + " Gold Coins.");
+               boolean winner = didPlayerWin();
+               nextTurn();
+               return winner;
+         } else {
+               nextTurn();
+               return true;
+         }
+      } else {
+         System.out.println("Answer was correct!!!!");
+         current.addCoin();
+         System.out.println(current.getName() + " now has " + current.getCoins() + " Gold Coins.");
+         boolean winner = didPlayerWin();
+         nextTurn();
+         return winner;
+      }
    }
 
    public boolean wrongAnswer() {
+      Player current = getCurrentPlayerObject();
       System.out.println("Question was incorrectly answered");
-      System.out.println(players.get(currentPlayer) + " was sent to the penalty box");
-      playersInPenaltyBox[currentPlayer] = true;
+      System.out.println(current.getName() + " was sent to the penalty box");
+      current.setInPenaltyBox(true);
 
-      advanceToNextPlayer();
+      nextTurn();
       return true;
    }
 
 
    private boolean didPlayerWin() {
-      return !(playerCoins[currentPlayer] == WINNING_COINS);
+      return !(getCurrentPlayerObject().getCoins() == WINNING_COINS);
    }
    
-   private boolean reportCorrectAnswer() {
-    System.out.println("Answer was correct!!!!");
-    playerCoins[currentPlayer]++;
-    System.out.println(players.get(currentPlayer) 
-                + " now has " 
-                + playerCoins[currentPlayer] 
-                + " Gold Coins.");
 
-    boolean winner = didPlayerWin();
-    advanceToNextPlayer();
-    return winner;
-   }
-
-   private void advanceToNextPlayer() {
+   private void nextTurn() {
     currentPlayer++;
     if (currentPlayer == players.size()) {
         currentPlayer = 0;
     }
    }
 
-   private void movePlayer(int roll) {
-      playerPositions[currentPlayer] = playerPositions[currentPlayer] + roll;
-      if (playerPositions[currentPlayer] > BOARD_SIZE) {
-         playerPositions[currentPlayer] = playerPositions[currentPlayer] - BOARD_SIZE;
+   private void movePlayer(Player player, int roll) {
+      player.setPosition(player.getPosition() + roll);
+      if (player.getPosition() > BOARD_SIZE) {
+         player.setPosition(player.getPosition() - BOARD_SIZE);
       }
 
-      System.out.println(players.get(currentPlayer)
-                  + "'s new location is "
-                  + playerPositions[currentPlayer]);
+      System.out.println(player.getName() + "'s new location is " + player.getPosition());
       System.out.println("The category is " + currentCategory());
       askQuestion();
    }
 
+   private Player getCurrentPlayerObject() {
+      return players.get(currentPlayer);
+   }
+
 }
 
+class Player {
+    private final String name;
+    private int position = 1;
+    private int coins = 0;
+    private boolean inPenaltyBox = false;
+
+    public Player(String name) {
+        this.name = name;
+    }
+
+    public String getName() { return name; }
+    
+    public int getPosition() { return position; }
+    public void setPosition(int position) { this.position = position; }
+    
+    public int getCoins() { return coins; }
+    public void addCoin() { this.coins++; }
+    
+    public boolean isInPenaltyBox() { return inPenaltyBox; }
+    public void setInPenaltyBox(boolean inPenaltyBox) { this.inPenaltyBox = inPenaltyBox; }
+    
+}
+
+class QuestionDeck {
+    private final Map<String, Queue<String>> questionsByCategory = new LinkedHashMap<>();
+
+    public QuestionDeck() {
+        questionsByCategory.put("Pop", new LinkedList<>());
+        questionsByCategory.put("Science", new LinkedList<>());
+        questionsByCategory.put("Sports", new LinkedList<>());
+        questionsByCategory.put("Rock", new LinkedList<>());
+
+        for (int i = 0; i < 50; i++) {
+            questionsByCategory.get("Pop").add("Pop Question " + i);
+            questionsByCategory.get("Science").add("Science Question " + i);
+            questionsByCategory.get("Sports").add("Sports Question " + i);
+            questionsByCategory.get("Rock").add("Rock Question " + i);
+        }
+    }
+
+    public String nextQuestion(String category) {
+        return questionsByCategory.get(category).poll();
+    }
+}
