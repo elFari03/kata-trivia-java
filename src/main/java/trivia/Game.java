@@ -164,12 +164,14 @@ class QuestionDeck {
         questionsByCategory.put("Science", new LinkedList<>());
         questionsByCategory.put("Sports", new LinkedList<>());
         questionsByCategory.put("Rock", new LinkedList<>());
+        questionsByCategory.put("Geography", new LinkedList<>());
 
         for (int questionNumber = 0; questionNumber < 50; questionNumber++) {
             questionsByCategory.get("Pop").add("Pop Question " + questionNumber);
             questionsByCategory.get("Science").add("Science Question " + questionNumber);
             questionsByCategory.get("Sports").add("Sports Question " + questionNumber);
             questionsByCategory.get("Rock").add("Rock Question " + questionNumber);
+            questionsByCategory.get("Geography").add("Geography Question " + questionNumber);
         }
     }
 
